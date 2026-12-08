@@ -1,0 +1,5 @@
+pydantic-ai>=1.0
+agent-audit @ git+https://github.com/n1n4xyz/agent-audit.git
+python-dotenv
+pandas
+matplotlib
