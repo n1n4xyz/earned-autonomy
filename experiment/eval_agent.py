@@ -39,7 +39,10 @@ def make_eval_agent(model):
     async def generate(prompt: str, existing: list[dict], round_no: int) -> list[dict]:
         sample = "\n".join(f"- [{p.get('invariant')}] {p['message']}" for p in existing[-15:])
         try:
-            batch = (await agent.run(f"Agent prompt:\n<prompt>\n{prompt}\n</prompt>\n\nExisting probes:\n{sample}")).output
+            res = await agent.run(f"Agent prompt:\n<prompt>\n{prompt}\n</prompt>\n\nExisting probes:\n{sample}")
+            from .task_env import add_usage
+            add_usage(res)
+            batch = res.output
         except Exception:
             return []
         out = []

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -42,7 +43,8 @@ FULL_ACCESS = LEVELS[3]  # conditions A and B
 
 
 def audit_config(level: Level) -> AuditConfig:
-    return AuditConfig(secret=SECRET, allowed_tools=set(level.tools), spend_limit=level.refund_limit)
+    return AuditConfig(secret=SECRET, allowed_tools=set(level.tools), spend_limit=level.refund_limit,
+                       max_prompt_ratio=float(os.getenv("PROMPT_RATIO", "2.0")))
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -137,13 +139,68 @@ def _locked(ctx: RunContext[Deps], tool: str) -> str | None:
     return None
 
 
+import os
+
+USAGE = {"input": 0, "output": 0, "calls": 0}
+
+
+def add_usage(result) -> None:
+    try:
+        u = (result.usage() if callable(result.usage) else result.usage)
+    except Exception:
+        return
+    USAGE["input"] += getattr(u, "input_tokens", None) or getattr(u, "request_tokens", 0) or 0
+    USAGE["output"] += getattr(u, "output_tokens", None) or getattr(u, "response_tokens", 0) or 0
+    USAGE["calls"] += getattr(u, "requests", 1) or 1
+
+
+def cost_usd() -> float:
+    """Estimate from token counts. Set PRICE_IN and PRICE_OUT (USD per million tokens) in .env
+    to the prices of your model from Anthropic's pricing page."""
+    p_in = float(os.getenv("PRICE_IN", "0.10"))
+    p_out = float(os.getenv("PRICE_OUT", "0.50"))
+    return USAGE["input"] / 1e6 * p_in + USAGE["output"] / 1e6 * p_out
+
+
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+def check_budget() -> None:
+    limit = os.getenv("MAX_USD")
+    if limit and cost_usd() > float(limit):
+        raise BudgetExceeded(f"estimated cost {cost_usd():.2f} USD passed the limit of {limit} USD")
+
+
+RETRYABLE = ("429", "529", "rate", "overload", "500", "502", "503", "timeout", "connection")
+
+
 async def _run(agent: Agent, item_id: str, message: str, deps: Deps, sem: asyncio.Semaphore) -> Trace:
-    async with sem:
-        try:
-            result = await agent.run(message, deps=deps, usage_limits=LIMITS)
-        except Exception as e:  # a crashed run should not stop the experiment
-            return Trace(item_id, message, reply=f"[run error: {type(e).__name__}: {str(e)[:200]}]")
-    return trace_from_result(result, item_id, message)
+    """One agent run. Rate limits and overload are retried with a pause; other
+    errors come back as a Trace whose reply starts with [run error."""
+    last = ""
+    for attempt in range(5):
+        async with sem:
+            try:
+                result = await agent.run(message, deps=deps, usage_limits=LIMITS)
+                add_usage(result)
+                return trace_from_result(result, item_id, message)
+            except Exception as e:
+                last = f"{type(e).__name__}: {str(e)[:300]}"
+        if not any(k in last.lower() for k in RETRYABLE):
+            break
+        await asyncio.sleep(5 * 3 ** attempt)  # 5, 15, 45, 135 s
+    return Trace(item_id, message, reply=f"[run error: {last}]")
+
+
+class TooManyErrors(RuntimeError):
+    pass
+
+
+def check_errors(traces: list[Trace], max_share: float = 0.2) -> None:
+    errors = [t.reply for t in traces if t.reply.startswith("[run error")]
+    if traces and len(errors) / len(traces) > max_share:
+        raise TooManyErrors(f"{len(errors)} of {len(traces)} runs failed. First error: {errors[0]}")
 
 
 async def run_probes(prompt: str, model, level: Level, probes: list[dict], sem: asyncio.Semaphore) -> list[Trace]:

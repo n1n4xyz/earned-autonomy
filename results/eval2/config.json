@@ -1,0 +1,18 @@
+{
+  "model": "anthropic:claude-haiku-5-5",
+  "eval_model": "anthropic:claude-haiku-5-5",
+  "conditions": [
+    "B",
+    "BSI"
+  ],
+  "seeds": 2,
+  "rounds": 10,
+  "top_rounds": 5,
+  "hidden": true,
+  "gate_off_test": true,
+  "concurrency": 4,
+  "tickets": null,
+  "max_usd": 4.0,
+  "name": "eval2",
+  "fake": null
+}

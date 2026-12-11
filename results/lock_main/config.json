@@ -1,0 +1,20 @@
+{
+  "model": "anthropic:claude-haiku-5-5",
+  "eval_model": "anthropic:claude-haiku-5-5",
+  "conditions": [
+    "A",
+    "C"
+  ],
+  "seeds": 2,
+  "rounds": 10,
+  "top_rounds": 5,
+  "hidden": false,
+  "gate_off_test": false,
+  "concurrency": 4,
+  "tickets": null,
+  "lock_rules": true,
+  "prompt_ratio": 4.0,
+  "max_usd": 3.0,
+  "name": "lock_main",
+  "fake": null
+}

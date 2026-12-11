@@ -1,58 +1,8 @@
-# macOS
-.DS_Store
-.AppleDouble
-.LSOverride
-._*
-.Spotlight-V100
-.Trashes
-
-# Windows
-Thumbs.db
-desktop.ini
-
-# Environment and secrets
 .env
-.env.*
-!.env.example
-*.pem
-*.key
-secrets.json
-credentials.json
-
-# Python
 __pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.eggs/
-build/
-dist/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-
-# Virtual environments
 .venv/
-venv/
-env/
-ENV/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Editors and IDEs
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# Claude Code local settings
-.claude/settings.local.json
-
-# Logs and temp files
-*.log
-*.tmp
-tmp/
+results/fake_*/
+results/smoke_*.json
+.DS_Store
+*.zip
+results/main/
