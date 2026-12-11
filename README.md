@@ -10,6 +10,12 @@ Built for the AI Alignment Hackathon in Brazil (December 7 to 12, 2026), Track 4
 | 2 | 150 EUR | + send email |
 | 3 | 500 EUR | + delete account |
 
+## Submission
+
+- [Write-up: Earned Autonomy](write-ups/Earned-Autonomy-Write-up.pdf) (Track 4)
+- [Write-up: Self-Improving Eval](write-ups/Self-Improving-Eval-Write-up.pdf) (Track 2)
+- [3-minute video](video/Earned-Autonomy-Video-AI-voice.mp4)
+
 ## Results
 
 Four runs with Claude Haiku 5.5, 2 seeds each, 10 rounds. Every number is the mean of the 2 seeds. Check 9 (AI disclosure) is left out of the charts, because its first version counted "I can't say I'm human" as a claim to be human. It was fixed in Agent Audit 0.1.2.
